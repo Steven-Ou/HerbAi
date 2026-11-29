@@ -378,23 +378,42 @@ export default function HerbAiDashboard() {
       ]);
       try {
         const data = await predictPlantImage(file);
-        if (data && data.predicted_class) {
-          setTelemetry([
-            {
-              species: data.predicted_class,
+        
+        // NEW: Check the full data.results array instead of just predicted_class
+        if (data && data.results && data.results.length > 0) {
+          
+          // Filter out anomalies and map the valid plants into the telemetry format
+          const newTelemetry = data.results
+            .filter(res => res.predicted_class !== "Unidentified Anomaly")
+            .map(res => ({
+              species: res.predicted_class,
               framesTracked: 1,
-              maxConfidence: data.confidence,
+              maxConfidence: res.confidence,
               evidenceImage: URL.createObjectURL(file),
-            },
-          ]);
+            }));
 
-          setMessages((prev) => [
-            ...prev,
-            {
-              role: "agent",
-              text: `Inference Complete! Identified object as: **${data.predicted_class}** (Confidence: ${(data.confidence * 100).toFixed(0)}%). Click on the herb in the log stream to view its clinical profile.`,
-            },
-          ]);
+          if (newTelemetry.length > 0) {
+            setTelemetry(newTelemetry); // Feed ALL plants to the UI table!
+
+            const plantNames = newTelemetry.map(t => t.species).join(", ");
+            setMessages((prev) => [
+              ...prev,
+              {
+                role: "agent",
+                text: `Inference Complete! I detected ${newTelemetry.length} plants: **${plantNames}**. Click on any herb in the log stream to view its clinical profile.`,
+              },
+            ]);
+          } else {
+            // If everything in the array was an anomaly
+            setTelemetry([]);
+            setMessages((prev) => [
+              ...prev,
+              {
+                role: "agent",
+                text: `Inference Complete! Identified object as: Unidentified Anomaly. No medicinal botanical properties detected.`,
+              },
+            ]);
+          }
         } else {
           throw new Error("Invalid response payload");
         }
