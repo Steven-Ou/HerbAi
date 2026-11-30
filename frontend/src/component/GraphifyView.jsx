@@ -94,6 +94,53 @@ export default function GraphifyView({ telemetry }) {
         linkDirectionalParticles={2}
         linkDirectionalParticleSpeed={0.005}
         d3VelocityDecay={0.2}
+
+        linkCanvasObjectMode={() => "after"}
+        linkCanvasObject={(link, ctx, globalScale) => {
+          const MAX_FONT_SIZE = 4;
+          const LABEL_NODE_MARGIN = 12;
+          
+          const start = link.source;
+          const end = link.target;
+          
+          // Ignore if nodes haven't been initialized with coordinates yet
+          if (typeof start !== "object" || typeof end !== "object") return;
+          
+          // Calculate middle point for the text
+          const textPos = {
+            x: start.x + (end.x - start.x) / 2,
+            y: start.y + (end.y - start.y) / 2
+          };
+          
+          const relLink = { x: end.x - start.x, y: end.y - start.y };
+          
+          // Calculate text angle
+          let textAngle = Math.atan2(relLink.y, relLink.x);
+          // Keep text upright
+          if (textAngle > Math.PI / 2) textAngle = -(Math.PI - textAngle);
+          if (textAngle < -Math.PI / 2) textAngle = -(-Math.PI - textAngle);
+
+          const label = link.name; // "contains", "treats", etc.
+          const fontSize = 13 / globalScale;
+          ctx.font = `${fontSize}px "VT323", monospace`;
+          const textWidth = ctx.measureText(label).width;
+          const bckgDimensions = [textWidth, fontSize].map((n) => n + fontSize * 0.2);
+
+          // Draw the background pill and text
+          ctx.save();
+          ctx.translate(textPos.x, textPos.y);
+          ctx.rotate(textAngle);
+          
+          ctx.fillStyle = "rgba(248, 250, 252, 0.9)";
+          ctx.fillRect(-bckgDimensions[0] / 2, -bckgDimensions[1] / 2, ...bckgDimensions);
+          
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#64748b"; // Slate gray text
+          ctx.fillText(label, 0, 0);
+          ctx.restore();
+        }}
+
         // Custom Canvas drawing to put the text directly on the nodes!
         nodeCanvasObject={(node, ctx, globalScale) => {
           const label = node.id;
