@@ -20,7 +20,9 @@ class OmniRouter:
                 "how do I prepare",
                 "what is the dosage for",
                 "tell me the medicinal properties of",
-                "is this toxic or safe"
+                "is this toxic or safe",
+                "provide a structured clinical textbook profile for the medicinal substance",
+                "include active compounds and biological properties",
             ],
             "system_command": [
                 "clear my session",
@@ -41,18 +43,24 @@ class OmniRouter:
     def route_query(self, user_query: str) -> str:
         """Determines the correct pipeline route based on semantic proximity."""
         query_vec = self.model.encode([user_query.lower()])[0]
-        
-        best_route = "general_chat" # Default fallback
+
+        best_route = "general_chat"
         highest_score = 0.0
-        
+        best_candidate = "none"
+
         for route_name, phrase_vectors in self.route_embeddings.items():
-            # Check similarity against all trigger phrases for this route
             similarities = self.cosine_similarity(query_vec, phrase_vectors)
-            max_sim = np.max(similarities)
-            
-            if max_sim > highest_score and max_sim > 0.65: # 0.65 is the confidence threshold
+            max_sim = float(np.max(similarities))
+
+            if max_sim > highest_score:
                 highest_score = max_sim
-                best_route = route_name
-                
-        print(f"🔀 [OMNIROUTE] Navigating query to: {best_route.upper()} (Confidence: {highest_score:.2f})")
+                best_candidate = route_name
+
+        if highest_score >= 0.45:
+            best_route = best_candidate
+
+        print(
+            f"🔀 [OMNIROUTE] Navigating query to: {best_route.upper()} "
+            f"(Top Match: {best_candidate.upper()} @ {highest_score:.2f})"
+        )
         return best_route
