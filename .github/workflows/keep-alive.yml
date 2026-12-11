@@ -1,0 +1,12 @@
+name: Keep Hugging Face Space Awake
+on:
+  schedule:
+    - cron: "0 */12 * * *" # Runs every 12 hours
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Herb-AI Backend
+        run: curl -f https://steveo223-herb-ai-backend.hf.space/
