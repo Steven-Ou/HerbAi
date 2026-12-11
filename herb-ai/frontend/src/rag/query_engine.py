@@ -311,7 +311,28 @@ class BotanicalQueryEngine:
                 return
             except Exception:
                 pass
+        
+        if self.openrouter_client:
+            try:
+                print("☁️ Falling back to OpenRouter (openrouter/free)...")
+                response_stream = self.openrouter_client.chat.completions.create(
+                    model="openrouter/free",
+                    messages=[{"role": "user", "content": prompt}],
+                    stream=True,
+                    temperature=0.3,
+                )
+                for chunk in response_stream:
+                    if chunk.choices[0].delta.content:
+                        text_chunk = chunk.choices[0].delta.content
+                        full_answer += text_chunk
+                        yield text_chunk
+                self.chat_history[session_id].append(f"Herb-AI: {full_answer}")
+                save_to_cache(user_query, full_answer)
+                return
+            except Exception as e:
+                print(f"⚠️ OpenRouter stream failed: {e}. Falling back to Ollama...")
 
+                
         ollama_url = "http://localhost:11434/api/generate"
         payload = {
             "model": "llama3.2",
