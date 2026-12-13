@@ -7,7 +7,6 @@ import tempfile
 import traceback
 import uuid
 
-import chromadb
 import cv2
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -315,15 +314,8 @@ def background_video_scan(video_path: str, session_id: str):
         clear_session_telemetry(session_id)
         print(f"🧹 Cleared old telemetry data for session {session_id}.")
 
-        chroma_client = chromadb.PersistentClient(
-            path=os.path.join(project_root, "chroma_storage")
-        )
-        try:
-            visual_collection = chroma_client.get_collection(name="visual_memory")
-            visual_collection.delete(where={"session_id": session_id})
-            print(f"🧹 Cleared ChromaDB RAG Context for session {session_id}.")
-        except Exception as e:
-            print(f"⚠️ Could not clear ChromaDB context: {e}")
+        clear_session_visual_memory(session_id)
+        print(f"🧹 Cleared visual memory for session {session_id}.")
 
     except Exception as e:
         print(f"Failed to clear telemetry: {e}")
