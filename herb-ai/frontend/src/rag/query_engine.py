@@ -1,7 +1,7 @@
 import json
 import os
 import sys
-
+import re 
 import httpx
 from dotenv import load_dotenv
 from google import genai
@@ -255,6 +255,8 @@ class BotanicalQueryEngine:
         else:
             retrieved_context = "No relevant textbook data found."
 
+        retrieved_context = re.sub(r"```json\s*\[.*?\]\s*```", "", retrieved_context, flags=re.DOTALL).strip()
+        
         history_str = "\n".join(self.chat_history[session_id][-4:])
 
         prompt = (

@@ -105,12 +105,8 @@ class AutoKnowledgeGenerator:
                     )
                     response_text = response.text.strip()
 
-                    if response_text:
-                        with open(target_path, "w", encoding="utf-8") as f:
-                            f.write(response_text)
-                        print(
-                            f"✅ Successfully saved profile via Gemini: {target_path}"
-                        )
+                    if self._save_profile_and_graph(response_text, target_path):
+                        print(f"✅ Successfully saved profile & JSON via Gemini: {target_path}")
                         return True
                 except Exception as e:
                     print(f"⚠️ {gemini_model} failed: {e}. Trying next...")
