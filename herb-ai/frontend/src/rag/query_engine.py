@@ -1,7 +1,7 @@
 import json
 import os
 import sys
-import re 
+import re
 import httpx
 from dotenv import load_dotenv
 from google import genai
@@ -255,8 +255,10 @@ class BotanicalQueryEngine:
         else:
             retrieved_context = "No relevant textbook data found."
 
-        retrieved_context = re.sub(r"```json\s*\[.*?\]\s*```", "", retrieved_context, flags=re.DOTALL).strip()
-        
+        retrieved_context = re.sub(
+            r"```json\s*\[.*?\]\s*```", "", retrieved_context, flags=re.DOTALL
+        ).strip()
+
         history_str = "\n".join(self.chat_history[session_id][-4:])
 
         prompt = (
@@ -313,7 +315,7 @@ class BotanicalQueryEngine:
                 return
             except Exception:
                 pass
-        
+
         if self.openrouter_client:
             try:
                 print("☁️ Falling back to OpenRouter (openrouter/free)...")
@@ -334,11 +336,27 @@ class BotanicalQueryEngine:
             except Exception as e:
                 print(f"⚠️ OpenRouter stream failed: {e}. Falling back to Ollama...")
 
-                
-        ollama_url = "http://localhost:11434/api/generate"
+        ollama_url = "http://localhost:11434/api/chat"
         payload = {
             "model": "llama3.2",
-            "prompt": prompt,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are Herb-AI, an expert medical botanical vision agent. "
+                        "Answer strictly using the provided Vision Telemetry and Clinical Data. "
+                        "Never invent plants, never output JSON, and never repeat prompt headers."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"Vision Telemetry:\n{session_context}\n\n"
+                        f"Clinical Data:\n{retrieved_context}\n\n"
+                        f"Question: {user_query}"
+                    ),
+                },
+            ],
             "stream": True,
             "options": {"temperature": 0.3},
         }
@@ -349,7 +367,7 @@ class BotanicalQueryEngine:
                 for line in response.iter_lines():
                     if line:
                         data = json.loads(line)
-                        chunk_text = data.get("response", "")
+                        chunk_text = data.get("message", {}).get("content", "")
                         full_answer += chunk_text
                         yield chunk_text
 
