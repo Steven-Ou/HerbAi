@@ -211,3 +211,25 @@ class AutoKnowledgeGenerator:
             print(f"❌ Local generation failed: {e}")
 
         return False
+
+    def _save_profile_and_graph(self, response_text: str, target_path: str) -> bool:
+        json_match = re.search(r"```json\s*(\[.*?\])\s*```", response_text, re.DOTALL)
+        extracted_json = []
+        if json_match:
+            try:
+                extracted_json = json.loads(json_match.group(1))
+                response_text = response_text.replace(json_match.group(0), "").strip()
+            except Exception as e:
+                print(f"⚠️ Failed to parse extracted JSON: {e}")
+
+        if not response_text:
+            return False
+
+        with open(target_path, "w", encoding="utf-8") as f:
+            f.write(response_text)
+
+        json_path = target_path.replace(".txt", ".json")
+        with open(json_path, "w", encoding="utf-8") as jf:
+            json.dump(extracted_json, jf)
+
+        return True
