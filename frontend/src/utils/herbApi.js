@@ -204,6 +204,7 @@ export async function streamBotanicalQuestion(userQuestion, onChunk) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query_text: userQuestion }),
+        session_id: getSessionId(),
       });
 
       if (!fallbackResponse.ok) throw new Error("Fallback request failed");
@@ -247,7 +248,9 @@ export async function clearSession() {
  */
 export async function fetchGraphData() {
   try {
-    const response = await fetch(`${BASE_URL}/api/graph?session_id=${getSessionId()}`);
+    const response = await fetch(
+      `${BASE_URL}/api/graph?session_id=${getSessionId()}`,
+    );
     if (!response.ok) return { plants: [], relationships: [] };
     const result = await response.json();
     return result.data;
