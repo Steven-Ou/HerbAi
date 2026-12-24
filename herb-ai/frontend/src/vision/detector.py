@@ -97,8 +97,11 @@ class BotanicalDetector:
                     raise ValueError("Gemini Client not initialized.")
 
                 prompt = (
-                    "Identify all botanical or medicinal substances visible in this image. "
-                    "Reply ONLY with a comma-separated list of the common botanical or TCM names (e.g., 'Rosemary, Thyme, Mint'). "
+                    "Identify all medicinal plants, dried TCM herbs, dietary supplements, "
+                    "or pharmaceutical drugs/pills/medicine bottles visible in this image. "
+                    "For pills or bottles, read any visible imprint or label name. "
+                    "Reply ONLY with a comma-separated list of the common names "
+                    "(e.g., 'Rosemary, Ibuprofen 200mg, Vitamin D3'). "
                     "If you cannot identify any, reply EXACTLY with 'Unidentified Anomaly'."
                 )
                 active_gemini_models = [
