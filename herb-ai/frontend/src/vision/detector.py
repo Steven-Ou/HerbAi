@@ -158,6 +158,45 @@ class BotanicalDetector:
                 image.save(buffered, format="JPEG", quality=85)
                 base64_image = base64.b64encode(buffered.getvalue()).decode("utf-8")
 
+                if self.openrouter_client:
+                    try:
+                        print(
+                            "☁️ Failing over to OpenRouter Vision (openrouter/free)..."
+                        )
+                        or_resp = self.openrouter_client.chat.completions.create(
+                            model="openrouter/free",
+                            messages=[
+                                {
+                                    "role": "user",
+                                    "content": [
+                                        {"type": "text", "text": prompt},
+                                        {
+                                            "type": "image_url",
+                                            "image_url": {
+                                                "url": f"data:image/jpeg;base64,{base64_image}"
+                                            },
+                                        },
+                                    ],
+                                }
+                            ],
+                        )
+                        discovered_text = or_resp.choices[0].message.content.strip()
+                        if discovered_text and "Unidentified" not in discovered_text:
+                            for name in [
+                                n.strip()
+                                for n in discovered_text.split(",")
+                                if n.strip()
+                            ]:
+                                print(f"☁️ OpenRouter Vision Found: {name}")
+                                results_list.append(
+                                    {"predicted_class": name, "confidence": 0.90}
+                                )
+                            return results_list
+                    except Exception as or_err:
+                        print(
+                            f"⚠️ OpenRouter Vision failed: {or_err}. Falling back to Ollama llava..."
+                        )
+
                 try:
                     with httpx.Client() as client:
                         resp = client.post(
