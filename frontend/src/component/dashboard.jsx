@@ -417,12 +417,18 @@ export default function HerbAiDashboard() {
           text: "📡 **Uploading media to cloud vision engine...**\n\n*(Note: If the Hugging Face servers were asleep, this first scan may take up to 60 seconds to wake up the neural networks. Please do not click again!)*",
         },
       ]);
+
+      // 1. START THE ETA POPUP
+      setEtaBanner({
+        label: "Analyzing photo on Hugging Face",
+        etaSeconds: 20,
+        elapsed: 0,
+      });
+
       try {
         const data = await predictPlantImage(file);
 
-        // NEW: Check the full data.results array instead of just predicted_class
         if (data && data.results && data.results.length > 0) {
-          // Filter out anomalies and map the valid plants into the telemetry format
           const newTelemetry = data.results
             .filter((res) => res.predicted_class !== "Unidentified Anomaly")
             .map((res) => ({
@@ -433,7 +439,7 @@ export default function HerbAiDashboard() {
             }));
 
           if (newTelemetry.length > 0) {
-            setTelemetry(newTelemetry); // Feed ALL plants to the UI table!
+            setTelemetry(newTelemetry);
 
             const plantNames = newTelemetry.map((t) => t.species).join(", ");
             setMessages((prev) => [
@@ -444,7 +450,6 @@ export default function HerbAiDashboard() {
               },
             ]);
           } else {
-            // If everything in the array was an anomaly
             setTelemetry([]);
             setMessages((prev) => [
               ...prev,
@@ -465,6 +470,9 @@ export default function HerbAiDashboard() {
             text: "Failed reaching image-processing model ports.",
           },
         ]);
+      } finally {
+        // 2. HIDE THE ETA POPUP WHEN DONE (success or error)
+        setEtaBanner(null);
       }
     }
   };
