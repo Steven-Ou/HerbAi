@@ -203,8 +203,10 @@ export async function streamBotanicalQuestion(userQuestion, onChunk) {
       const fallbackResponse = await fetch(`${BASE_URL}/api/query`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query_text: userQuestion }),
-        session_id: getSessionId(),
+        body: JSON.stringify({
+          query_text: userQuestion,
+          session_id: getSessionId(), 
+        }),
       });
 
       if (!fallbackResponse.ok) throw new Error("Fallback request failed");
