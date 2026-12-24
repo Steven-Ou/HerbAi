@@ -76,7 +76,7 @@ class AutoKnowledgeGenerator:
         prompt = (
             f"You are a master clinical botanist. Write a highly structured, accurate textbook profile for the medicinal substance: {plant_name}.\n"
             f"CRITICAL RULES:\n"
-            f"1. Treat this STRICTLY as a botanical medicine or Traditional Chinese Medicine (TCM) substance.\n"
+            f"1. Treat this as a clinical botanical, TCM(Traditional Chinese Medicine) herb, supplement, or pharmaceutical medication. Include active ingredients, standard uses, and major herb-drug interactions. Add a brief educational-only disclaimer.\n"
             f"2. Focus EXCLUSIVELY on its medicinal effects, active chemical compounds, and traditional biological properties.\n"
             f"3. DO NOT describe it as a medical condition.\n"
             f"4. Format the output with clear Markdown tables.\n"
