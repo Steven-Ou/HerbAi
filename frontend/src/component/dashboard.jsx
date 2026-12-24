@@ -151,18 +151,20 @@ export default function HerbAiDashboard() {
   const canvasRef = useRef(null);
   const [isLiveScanning, setIsLiveScanning] = useState(false);
   const [isChatLoading, setIsChatLoading] = useState(false);
-    const [scanHud, setScanHud] = useState(""); // Live Scanner status overlay
+  const [scanHud, setScanHud] = useState(""); // Live Scanner status overlay
   const [etaBanner, setEtaBanner] = useState(null); // { label, etaSeconds, elapsed }
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
-    // 1. Live elapsed timer for the ETA popup
+  // 1. Live elapsed timer for the ETA popup
   useEffect(() => {
     if (!etaBanner) return;
     const timer = setInterval(() => {
-      setEtaBanner((prev) => (prev ? { ...prev, elapsed: prev.elapsed + 1 } : null));
+      setEtaBanner((prev) =>
+        prev ? { ...prev, elapsed: prev.elapsed + 1 } : null,
+      );
     }, 1000);
     return () => clearInterval(timer);
   }, [etaBanner]);
@@ -184,10 +186,10 @@ export default function HerbAiDashboard() {
       }
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, []);
 
-  
   useEffect(() => {
     let interval;
     let isProcessingFrame = false; // NEW: Local lock for the camera network requests
@@ -203,7 +205,8 @@ export default function HerbAiDashboard() {
         )
           return;
 
-        isProcessingFrame = true; // Lock the camera from taking more pictures
+        isProcessingFrame = true;
+        setScanHud("📸 Capturing frame...");
 
         const video = cameraRef.current;
         const canvas = canvasRef.current;
@@ -216,6 +219,7 @@ export default function HerbAiDashboard() {
         canvas.toBlob(
           async (blob) => {
             try {
+              setScanHud("🚀 Sent to Hugging Face — analyzing...");
               const file = new File([blob], "frame.jpg", {
                 type: "image/jpeg",
               });
@@ -226,7 +230,7 @@ export default function HerbAiDashboard() {
                 data.predicted_class &&
                 data.predicted_class !== "Unidentified Anomaly"
               ) {
-                // IMMEDIATELY KILL THE CAMERA POLLING LOOP
+                setScanHud(`✅ Delivered! Found: ${data.predicted_class}`);
                 setIsLiveScanning(false);
                 clearInterval(interval);
                 if (cameraRef.current?.srcObject) {
@@ -234,7 +238,6 @@ export default function HerbAiDashboard() {
                     .getTracks()
                     .forEach((track) => track.stop());
                 }
-
                 const speciesName = data.predicted_class;
                 setTelemetry([
                   {
@@ -244,14 +247,17 @@ export default function HerbAiDashboard() {
                     evidenceImage: URL.createObjectURL(blob),
                   },
                 ]);
-
-                // Trigger the chat explicitly
                 handleRowClick(speciesName);
+              } else {
+                setScanHud(
+                  "👀 No herb/drug locked yet — scanning next frame in 6s...",
+                );
               }
             } catch (error) {
+              setScanHud("⚠️ HF connection blip — retrying...");
               console.error("Vision API Error:", error);
             } finally {
-              isProcessingFrame = false; // Always release the network lock when finished
+              isProcessingFrame = false;
             }
           },
           "image/jpeg",
@@ -268,11 +274,13 @@ export default function HerbAiDashboard() {
     setVideoSrc(null);
     setImageSrc(null);
     setVideoFile(null);
-    
+
     if (isLiveScanning) {
       setIsLiveScanning(false);
       if (cameraRef.current?.srcObject) {
-        cameraRef.current.srcObject.getTracks().forEach((track) => track.stop());
+        cameraRef.current.srcObject
+          .getTracks()
+          .forEach((track) => track.stop());
       }
     }
 
@@ -282,7 +290,7 @@ export default function HerbAiDashboard() {
         text: "🧹 **Session Cleared.** Memory, telemetry, and media caches have been wiped.",
       },
     ]);
-    
+
     const { clearSession } = await import("../utils/herbApi");
     await clearSession();
   };
@@ -331,7 +339,8 @@ export default function HerbAiDashboard() {
     },
     {
       target: ".clear-session-btn",
-      content: "Use this to instantly wipe your current session telemetry and chat history, giving the AI a fresh memory slate.",
+      content:
+        "Use this to instantly wipe your current session telemetry and chat history, giving the AI a fresh memory slate.",
       placement: "bottom",
       disableBeacon: true,
     },
@@ -410,14 +419,13 @@ export default function HerbAiDashboard() {
       ]);
       try {
         const data = await predictPlantImage(file);
-        
+
         // NEW: Check the full data.results array instead of just predicted_class
         if (data && data.results && data.results.length > 0) {
-          
           // Filter out anomalies and map the valid plants into the telemetry format
           const newTelemetry = data.results
-            .filter(res => res.predicted_class !== "Unidentified Anomaly")
-            .map(res => ({
+            .filter((res) => res.predicted_class !== "Unidentified Anomaly")
+            .map((res) => ({
               species: res.predicted_class,
               framesTracked: 1,
               maxConfidence: res.confidence,
@@ -427,7 +435,7 @@ export default function HerbAiDashboard() {
           if (newTelemetry.length > 0) {
             setTelemetry(newTelemetry); // Feed ALL plants to the UI table!
 
-            const plantNames = newTelemetry.map(t => t.species).join(", ");
+            const plantNames = newTelemetry.map((t) => t.species).join(", ");
             setMessages((prev) => [
               ...prev,
               {
@@ -880,7 +888,6 @@ export default function HerbAiDashboard() {
       box-sizing: border-box;
     }
 
-    
     .msg-bubble.user {
       background-color: #a7f3d0;
     }
@@ -904,7 +911,7 @@ export default function HerbAiDashboard() {
       word-break: break-word;
     }
 
-   .markdown-body table {
+    .markdown-body table {
       width: 100%;
       border-collapse: collapse;
       margin: 15px 0;
@@ -914,7 +921,7 @@ export default function HerbAiDashboard() {
     .markdown-body td {
       border: 4px solid #064e3b;
       padding: 10px;
-      vertical-align: top; 
+      vertical-align: top;
     }
 
     .markdown-body th {
