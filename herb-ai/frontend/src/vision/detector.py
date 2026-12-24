@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from google import genai
 from PIL import Image
 from ultralytics import YOLO
+from openai import OpenAI
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.abspath(os.path.join(current_dir, "../../../"))
@@ -32,6 +33,14 @@ class BotanicalDetector:
         self.api_key = os.getenv("GEMINI_API_KEY")
         self.gemini_client = (
             genai.Client(api_key=self.api_key) if self.api_key else None
+        )
+        self.openrouter_client = (
+            OpenAI(
+                api_key=os.getenv("OPENROUTER_API_KEY"),
+                base_url="https://openrouter.ai/api/v1",
+            )
+            if os.getenv("OPENROUTER_API_KEY")
+            else None
         )
 
         print("🧠 Loading OpenCLIP visual encoder...")
