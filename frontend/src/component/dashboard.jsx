@@ -1048,6 +1048,37 @@ export default function HerbAiDashboard() {
       <style dangerouslySetInnerHTML={{ __html: globalStyles }} />
 
       <div className="dashboard-container">
+        {/* Floating ETA Status Pill (Bottom-Right) */}
+        {etaBanner && (
+          <div
+            style={{
+              position: "fixed",
+              bottom: "20px",
+              right: "20px",
+              zIndex: 9999,
+              backgroundColor: "#064e3b",
+              color: "#ecfdf5",
+              padding: "14px 18px",
+              borderRadius: "10px",
+              border: "3px solid #10b981",
+              boxShadow: "0 10px 25px rgba(0,0,0,0.3)",
+              fontSize: "19px",
+              maxWidth: "320px",
+            }}
+          >
+            <div>
+              ⏳ <strong>{etaBanner.label}</strong>
+            </div>
+            <div
+              style={{ fontSize: "16px", color: "#a7f3d0", marginTop: "4px" }}
+            >
+              Elapsed: {etaBanner.elapsed}s • Est. ~{etaBanner.etaSeconds}s
+              {etaBanner.elapsed > etaBanner.etaSeconds
+                ? " (Cloud waking up...)"
+                : ""}
+            </div>
+          </div>
+        )}
         {SHOW_SYSTEM_NOTICE && showNotice && (
           <div
             style={{
