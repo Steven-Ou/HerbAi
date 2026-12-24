@@ -1,7 +1,8 @@
 import json
 import os
-import sys
 import re
+import sys
+
 import httpx
 from dotenv import load_dotenv
 from google import genai
@@ -23,7 +24,6 @@ load_dotenv()
 
 class BotanicalQueryEngine:
     def __init__(self) -> None:
-        # FIX 1: Make chat history a dictionary mapped by unique user sessions!
         self.chat_history = {}
 
         self.gemini_client = (
@@ -165,6 +165,10 @@ class BotanicalQueryEngine:
             else:
                 retrieved_context = "No relevant textbook data found."
 
+            retrieved_context = re.sub(
+                r"```json\s*\[.*?\]\s*```", "", retrieved_context, flags=re.DOTALL
+            ).strip()
+
             history_str = "\n".join(self.chat_history[session_id][-4:])
 
             prompt = (
@@ -184,6 +188,7 @@ class BotanicalQueryEngine:
 
             if self.gemini_client:
                 try:
+                    print("⚡ [LLM] Attempting Gemini (gemini-3.5-flash)...")
                     response = self.gemini_client.models.generate_content(
                         model="gemini-3.5-flash", contents=prompt
                     )
@@ -192,16 +197,16 @@ class BotanicalQueryEngine:
                     save_to_cache(user_query, answer)
                     return answer
                 except Exception as e:
-                    print(
-                        f"⚠️ Gemini RAG generation failed: {e}. Falling back to Ollama..."
-                    )
+                    print(f"⚠️ Gemini RAG failed: {e}. Falling back to Groq...")
 
             if self.groq_client or self.openai_client:
                 client_to_use = self.groq_client or self.openai_client
                 model_to_use = (
-                    "llama-3.1-8b-instant" if self.groq_client else "gpt-4o-mini"
+                    "openai/gpt-oss-20b" if self.groq_client else "gpt-4o-mini"
                 )
+                provider_name = "Groq" if self.groq_client else "OpenAI"
                 try:
+                    print(f"🚀 [LLM] Triggering {provider_name} ({model_to_use})...")
                     response = client_to_use.chat.completions.create(
                         model=model_to_use,
                         messages=[{"role": "user", "content": prompt}],
@@ -211,20 +216,57 @@ class BotanicalQueryEngine:
                     self.chat_history[session_id].append(f"Herb-AI: {answer}")
                     save_to_cache(user_query, answer)
                     return answer
-                except Exception:
-                    pass
+                except Exception as e:
+                    print(
+                        f"⚠️ {provider_name} failed: {e}. Falling back to OpenRouter..."
+                    )
 
-            ollama_url = "http://localhost:11434/api/generate"
+            if self.openrouter_client:
+                try:
+                    print("☁️ [LLM] Falling back to OpenRouter (openrouter/free)...")
+                    response = self.openrouter_client.chat.completions.create(
+                        model="openrouter/free",
+                        messages=[{"role": "user", "content": prompt}],
+                        temperature=0.3,
+                    )
+                    answer = response.choices[0].message.content.strip()
+                    self.chat_history[session_id].append(f"Herb-AI: {answer}")
+                    save_to_cache(user_query, answer)
+                    return answer
+                except Exception as e:
+                    print(f"⚠️ OpenRouter failed: {e}. Falling back to Ollama...")
+
+            print("🐢 [LLM] Falling back to local Ollama (llama3.2)...")
+            ollama_url = "http://localhost:11434/api/chat"
             payload = {
                 "model": "llama3.2",
-                "prompt": prompt,
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": (
+                            "You are Herb-AI, an expert medical botanical vision agent. "
+                            "Answer strictly using the provided Vision Telemetry and Clinical Data. "
+                            "Never invent plants, never output JSON, and never repeat prompt headers."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": (
+                            f"Vision Telemetry:\n{session_context}\n\n"
+                            f"Clinical Data:\n{retrieved_context}\n\n"
+                            f"Question: {user_query}"
+                        ),
+                    },
+                ],
                 "stream": False,
                 "options": {"temperature": 0.3},
             }
             with httpx.Client() as client:
                 response = client.post(ollama_url, json=payload, timeout=900.0)
                 if response.status_code == 200:
-                    answer = response.json().get("response", "").strip()
+                    answer = (
+                        response.json().get("message", {}).get("content", "").strip()
+                    )
                     self.chat_history[session_id].append(f"Herb-AI: {answer}")
                     save_to_cache(user_query, answer)
                     return answer
@@ -237,7 +279,6 @@ class BotanicalQueryEngine:
     def stream_botanical_knowledge(
         self, user_query: str, session_id: str = "default_session", n_results: int = 6
     ):
-        # FIX 2: Instantly yield a status message to the UI so the user knows it hasn't frozen!
         yield "📡 *[System: Syncing clinical database & checking cloud vectors...]*\n\n"
 
         if session_id not in self.chat_history:
@@ -280,6 +321,7 @@ class BotanicalQueryEngine:
 
         if self.gemini_client:
             try:
+                print("⚡ [LLM] Attempting Gemini (gemini-3.5-flash)...")
                 response = self.gemini_client.models.generate_content_stream(
                     model="gemini-3.5-flash", contents=prompt
                 )
@@ -290,15 +332,15 @@ class BotanicalQueryEngine:
                 self.chat_history[session_id].append(f"Herb-AI: {full_answer}")
                 save_to_cache(user_query, full_answer)
                 return
-            except Exception:
-                pass
+            except Exception as e:
+                print(f"⚠️ Gemini stream failed: {e}. Falling back to Groq...")
 
         if self.groq_client or self.openai_client:
             client_to_use = self.groq_client or self.openai_client
-            model_to_use = (
-                "llama-3.3-70b-versatile" if self.groq_client else "gpt-4o-mini"
-            )
+            model_to_use = "openai/gpt-oss-120b" if self.groq_client else "gpt-4o-mini"
+            provider_name = "Groq" if self.groq_client else "OpenAI"
             try:
+                print(f"🚀 [LLM] Triggering {provider_name} ({model_to_use})...")
                 response_stream = client_to_use.chat.completions.create(
                     model=model_to_use,
                     messages=[{"role": "user", "content": prompt}],
@@ -313,12 +355,14 @@ class BotanicalQueryEngine:
                 self.chat_history[session_id].append(f"Herb-AI: {full_answer}")
                 save_to_cache(user_query, full_answer)
                 return
-            except Exception:
-                pass
+            except Exception as e:
+                print(
+                    f"⚠️ {provider_name} stream failed: {e}. Falling back to OpenRouter..."
+                )
 
         if self.openrouter_client:
             try:
-                print("☁️ Falling back to OpenRouter (openrouter/free)...")
+                print("☁️ [LLM] Falling back to OpenRouter (openrouter/free)...")
                 response_stream = self.openrouter_client.chat.completions.create(
                     model="openrouter/free",
                     messages=[{"role": "user", "content": prompt}],
@@ -336,6 +380,7 @@ class BotanicalQueryEngine:
             except Exception as e:
                 print(f"⚠️ OpenRouter stream failed: {e}. Falling back to Ollama...")
 
+        print("🐢 [LLM] Falling back to local Ollama (llama3.2)...")
         ollama_url = "http://localhost:11434/api/chat"
         payload = {
             "model": "llama3.2",
