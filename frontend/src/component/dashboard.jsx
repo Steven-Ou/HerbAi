@@ -151,11 +151,43 @@ export default function HerbAiDashboard() {
   const canvasRef = useRef(null);
   const [isLiveScanning, setIsLiveScanning] = useState(false);
   const [isChatLoading, setIsChatLoading] = useState(false);
+    const [scanHud, setScanHud] = useState(""); // Live Scanner status overlay
+  const [etaBanner, setEtaBanner] = useState(null); // { label, etaSeconds, elapsed }
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
+    // 1. Live elapsed timer for the ETA popup
+  useEffect(() => {
+    if (!etaBanner) return;
+    const timer = setInterval(() => {
+      setEtaBanner((prev) => (prev ? { ...prev, elapsed: prev.elapsed + 1 } : null));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [etaBanner]);
+
+  // 2. iPhone Safari Background Recovery: re-sync telemetry when returning to tab
+  useEffect(() => {
+    const handleVisibilityChange = async () => {
+      if (document.visibilityState === "visible") {
+        try {
+          const latest = await fetchDetectedPlants();
+          if (latest && latest.length > 0) {
+            setTelemetry(latest);
+          }
+          const status = await checkScanStatus();
+          setIsScanning(Boolean(status?.is_scanning));
+        } catch (err) {
+          console.error("Background sync error:", err);
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, []);
+
+  
   useEffect(() => {
     let interval;
     let isProcessingFrame = false; // NEW: Local lock for the camera network requests
