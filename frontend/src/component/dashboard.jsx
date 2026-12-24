@@ -1338,6 +1338,24 @@ export default function HerbAiDashboard() {
             <canvas ref={canvasRef} style={{ display: "none" }} />
 
             <div style={styles.viewport}>
+              {isLiveScanning && scanHud && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "12px",
+                    left: "12px",
+                    zIndex: 15,
+                    backgroundColor: "rgba(15, 23, 42, 0.85)",
+                    color: "#34d399",
+                    padding: "6px 12px",
+                    borderRadius: "8px",
+                    border: "2px solid #10b981",
+                    fontSize: "18px",
+                  }}
+                >
+                  {scanHud}
+                </div>
+              )}
               <video
                 ref={cameraRef}
                 playsInline
