@@ -179,6 +179,7 @@ def save_to_cache(query_text: str, ai_response: str) -> None:
     conn.commit()
     conn.close()
 
+
 def store_knowledge_vector(doc_id: str, content: str, metadata: dict, embedding: list):
     """Stores textbook botanical knowledge permanently in Supabase."""
     conn = get_conn()
@@ -190,10 +191,11 @@ def store_knowledge_vector(doc_id: str, content: str, metadata: dict, embedding:
         ON CONFLICT (id) DO UPDATE 
         SET content = EXCLUDED.content, metadata = EXCLUDED.metadata, embedding = EXCLUDED.embedding;
         """,
-        (doc_id, content, json.dumps(metadata), str(embedding))
+        (doc_id, content, json.dumps(metadata), str(embedding)),
     )
     conn.commit()
     conn.close()
+
 
 def query_knowledge_vector(embedding: list, limit: int = 6):
     """Retrieves textbook context using cosine similarity."""
@@ -206,13 +208,16 @@ def query_knowledge_vector(embedding: list, limit: int = 6):
         ORDER BY embedding <=> %s
         LIMIT %s;
         """,
-        (str(embedding), str(embedding), limit)
+        (str(embedding), str(embedding), limit),
     )
     rows = cursor.fetchall()
     conn.close()
     return rows
 
-def store_visual_memory(memory_id: str, plant_name: str, session_id: str, embedding: list):
+
+def store_visual_memory(
+    memory_id: str, plant_name: str, session_id: str, embedding: list
+):
     """Stores a temporary OpenCLIP vector for the active session."""
     conn = get_conn()
     cursor = conn.cursor()
@@ -222,10 +227,11 @@ def store_visual_memory(memory_id: str, plant_name: str, session_id: str, embedd
         VALUES (%s, %s, %s, %s)
         ON CONFLICT (id) DO NOTHING;
         """,
-        (memory_id, plant_name, session_id, str(embedding))
+        (memory_id, plant_name, session_id, str(embedding)),
     )
     conn.commit()
     conn.close()
+
 
 def query_visual_memory(embedding: list, limit: int = 1):
     """Finds the closest OpenCLIP visual match."""
@@ -238,11 +244,12 @@ def query_visual_memory(embedding: list, limit: int = 1):
         ORDER BY embedding <-> %s
         LIMIT %s;
         """,
-        (str(embedding), str(embedding), limit)
+        (str(embedding), str(embedding), limit),
     )
     rows = cursor.fetchall()
     conn.close()
     return rows
+
 
 def clear_session_visual_memory(session_id: str):
     """Wipes the ephemeral visual vector memory for a session."""
@@ -251,44 +258,54 @@ def clear_session_visual_memory(session_id: str):
     cursor.execute("DELETE FROM visual_memory WHERE session_id = %s;", (session_id,))
     conn.commit()
     conn.close()
-    
+
+
 def get_session_graph_data(session_id: str):
-    """Fetches all graph JSON relationships for plants detected in a session."""
+    """Fetches graph JSON relationships and clinical snippets for plants in a session."""
     conn = get_conn()
     cursor = conn.cursor()
-    
-    # 1. Get the unique plants scanned in this session
+
     cursor.execute(
         """
-        SELECT DISTINCT p.species_name 
-        FROM plants p 
-        JOIN telemetry t ON p.id = t.plant_id 
-        WHERE t.session_id = %s;
+        SELECT DISTINCT p.species_name
+        FROM plants p
+        JOIN telemetry t ON p.id = t.plant_id
+        WHERE t.session_id = %s AND p.species_name NOT ILIKE '%Anomaly%';
         """,
-        (session_id,)
+        (session_id,),
     )
     plants = [row[0] for row in cursor.fetchall()]
-    
+
     all_relationships = []
-    # 2. Extract their JSON relationships from the metadata column
+    plant_summaries = {}
+
     for plant in plants:
         cursor.execute(
-            "SELECT metadata FROM botanical_knowledge WHERE id ILIKE %s;", 
-            (f"%{plant}%",)
+            "SELECT content, metadata FROM botanical_knowledge WHERE id ILIKE %s LIMIT 1;",
+            (f"%{plant}%",),
         )
-        rows = cursor.fetchall()
-        for row in rows:
-            if row and row[0]:
-                metadata = row[0]
-                if isinstance(metadata, str):
-                    try:
-                        metadata = json.loads(metadata)
-                    except:
-                        metadata = {}
-                
-                rels = metadata.get("graph_relationships", [])
-                if rels:
-                    all_relationships.extend(rels)
-                
+        row = cursor.fetchone()
+        if row:
+            content, metadata = row[0], row[1]
+            if content:
+                clean_text = " ".join(content.replace("#", "").replace("*", "").split())
+                plant_summaries[plant] = clean_text[:180] + (
+                    "..." if len(clean_text) > 180 else ""
+                )
+
+            if isinstance(metadata, str):
+                try:
+                    metadata = json.loads(metadata)
+                except Exception:
+                    metadata = {}
+
+            rels = (metadata or {}).get("graph_relationships", [])
+            if rels:
+                all_relationships.extend(rels)
+
     conn.close()
-    return {"plants": plants, "relationships": all_relationships}
+    return {
+        "plants": plants,
+        "relationships": all_relationships,
+        "summaries": plant_summaries,
+    }
