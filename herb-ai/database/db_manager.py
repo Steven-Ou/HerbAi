@@ -270,9 +270,9 @@ def get_session_graph_data(session_id: str):
         SELECT DISTINCT p.species_name
         FROM plants p
         JOIN telemetry t ON p.id = t.plant_id
-        WHERE t.session_id = %s AND p.species_name NOT ILIKE '%Anomaly%';
+        WHERE t.session_id = %s AND p.species_name NOT ILIKE %s;
         """,
-        (session_id,),
+        (session_id, "%Anomaly%"),
     )
     plants = [row[0] for row in cursor.fetchall()]
 
