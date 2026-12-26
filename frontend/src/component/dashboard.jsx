@@ -1346,7 +1346,7 @@ export default function HerbAiDashboard() {
 
             <canvas ref={canvasRef} style={{ display: "none" }} />
 
-            <div style={styles.viewport}>
+            <div style={{...styles.viewport, position: "relative"}}>
               {isLiveScanning && scanHud && (
                 <div
                   style={{
