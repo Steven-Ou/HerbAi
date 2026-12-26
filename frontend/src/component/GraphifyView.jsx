@@ -1,4 +1,10 @@
-import React, { useEffect, useState, useRef, useMemo, useCallback } from "react";
+import React, {
+  useEffect,
+  useState,
+  useRef,
+  useMemo,
+  useCallback,
+} from "react";
 import dynamic from "next/dynamic";
 import { fetchGraphData } from "../utils/herbApi";
 
@@ -11,7 +17,7 @@ const ForceGraph2D = dynamic(
         return <FG ref={graphRef} {...props} />;
       };
     }),
-  { ssr: false }
+  { ssr: false },
 );
 
 export default function GraphifyView({ telemetry }) {
@@ -132,8 +138,10 @@ export default function GraphifyView({ telemetry }) {
     if (!activeNode) return [];
     return graphData.links
       .map((link) => {
-        const s = typeof link.source === "object" ? link.source.id : link.source;
-        const t = typeof link.target === "object" ? link.target.id : link.target;
+        const s =
+          typeof link.source === "object" ? link.source.id : link.source;
+        const t =
+          typeof link.target === "object" ? link.target.id : link.target;
         if (s === activeNode.id && t !== "User Session") {
           return `${link.name} → ${t}`;
         }
@@ -203,7 +211,14 @@ export default function GraphifyView({ telemetry }) {
         }}
       >
         <span>🕸️ Graphify Clinical Knowledge Web</span>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", fontSize: "16px" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            fontSize: "16px",
+          }}
+        >
           <span style={{ color: "#38bdf8" }}>● Session</span>
           <span style={{ color: "#34d399" }}>● Substance</span>
           <span style={{ color: "#fbbf24" }}>● Compound / Effect</span>
@@ -268,7 +283,14 @@ export default function GraphifyView({ telemetry }) {
             fontFamily: "system-ui, sans-serif",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              marginBottom: "6px",
+            }}
+          >
             <span
               style={{
                 width: "10px",
@@ -296,12 +318,26 @@ export default function GraphifyView({ telemetry }) {
           </div>
 
           {summaries[activeNode.id] ? (
-            <p style={{ margin: "0 0 8px 0", fontSize: "12.5px", lineHeight: 1.45, color: "#e2e8f0" }}>
+            <p
+              style={{
+                margin: "0 0 8px 0",
+                fontSize: "12.5px",
+                lineHeight: 1.45,
+                color: "#e2e8f0",
+              }}
+            >
               {summaries[activeNode.id]}
             </p>
           ) : activeNode.group === 1 ? (
-            <p style={{ margin: "0 0 8px 0", fontSize: "12px", color: "#94a3b8" }}>
-              Click this item in the log stream above to generate its full clinical profile & compound links.
+            <p
+              style={{
+                margin: "0 0 8px 0",
+                fontSize: "12px",
+                color: "#94a3b8",
+              }}
+            >
+              Click this item in the log stream above to generate its full
+              clinical profile & compound links.
             </p>
           ) : null}
 
@@ -334,28 +370,38 @@ export default function GraphifyView({ telemetry }) {
         backgroundColor="rgba(0,0,0,0)"
         graphData={graphData}
         cooldownTicks={90}
-        onEngineStop={() => fgRef.current?.zoomToFit(450, 55)}
+        onEngineStop={() => {
+          if (fgRef.current && graphData.nodes.length > 1) {
+            fgRef.current.zoomToFit(450, 80);
+          }
+        }}
         onNodeHover={(node) => setHoveredNode(node || null)}
         onNodeClick={handleNodeClick}
         onBackgroundClick={() => setSelectedNode(null)}
         linkColor={(link) => {
           if (!activeNode) return "rgba(148, 163, 184, 0.3)";
-          const s = typeof link.source === "object" ? link.source.id : link.source;
-          const t = typeof link.target === "object" ? link.target.id : link.target;
+          const s =
+            typeof link.source === "object" ? link.source.id : link.source;
+          const t =
+            typeof link.target === "object" ? link.target.id : link.target;
           return s === activeNode.id || t === activeNode.id
             ? "#34d399"
             : "rgba(148, 163, 184, 0.08)";
         }}
         linkWidth={(link) => {
           if (!activeNode) return 1.2;
-          const s = typeof link.source === "object" ? link.source.id : link.source;
-          const t = typeof link.target === "object" ? link.target.id : link.target;
+          const s =
+            typeof link.source === "object" ? link.source.id : link.source;
+          const t =
+            typeof link.target === "object" ? link.target.id : link.target;
           return s === activeNode.id || t === activeNode.id ? 2.6 : 0.6;
         }}
         linkDirectionalParticles={(link) => {
           if (!activeNode) return 1;
-          const s = typeof link.source === "object" ? link.source.id : link.source;
-          const t = typeof link.target === "object" ? link.target.id : link.target;
+          const s =
+            typeof link.source === "object" ? link.source.id : link.source;
+          const t =
+            typeof link.target === "object" ? link.target.id : link.target;
           return s === activeNode.id || t === activeNode.id ? 3 : 0;
         }}
         linkDirectionalParticleSpeed={0.005}
@@ -370,7 +416,8 @@ export default function GraphifyView({ telemetry }) {
           if (typeof start !== "object" || typeof end !== "object") return;
 
           const isConnected =
-            activeNode && (start.id === activeNode.id || end.id === activeNode.id);
+            activeNode &&
+            (start.id === activeNode.id || end.id === activeNode.id);
           if (!isConnected && globalScale < 2.1) return;
 
           const label = link.name;
@@ -393,7 +440,7 @@ export default function GraphifyView({ telemetry }) {
             midY - fontSize / 2 - padY,
             textWidth + padX * 2,
             fontSize + padY * 2,
-            3
+            3,
           );
           ctx.fill();
 
@@ -414,7 +461,14 @@ export default function GraphifyView({ telemetry }) {
 
           // Outer glow halo
           ctx.beginPath();
-          ctx.arc(node.x, node.y, radius + (isPrimary ? 2.5 : 1), 0, 2 * Math.PI, false);
+          ctx.arc(
+            node.x,
+            node.y,
+            radius + (isPrimary ? 2.5 : 1),
+            0,
+            2 * Math.PI,
+            false,
+          );
           ctx.fillStyle = `${node.color}33`;
           ctx.fill();
 
@@ -439,7 +493,9 @@ export default function GraphifyView({ telemetry }) {
           ctx.fillStyle = isPrimary
             ? "rgba(6, 78, 59, 0.95)"
             : "rgba(2, 6, 23, 0.82)";
-          ctx.strokeStyle = isPrimary ? node.color : "rgba(148, 163, 184, 0.25)";
+          ctx.strokeStyle = isPrimary
+            ? node.color
+            : "rgba(148, 163, 184, 0.25)";
           ctx.lineWidth = 0.8 / globalScale;
 
           ctx.beginPath();
@@ -448,7 +504,7 @@ export default function GraphifyView({ telemetry }) {
             labelY - fontSize / 2 - padY,
             textWidth + padX * 2,
             fontSize + padY * 2,
-            4 / globalScale
+            4 / globalScale,
           );
           ctx.fill();
           ctx.stroke();
