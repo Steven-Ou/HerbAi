@@ -300,48 +300,57 @@ export default function HerbAiDashboard() {
     {
       target: "body",
       placement: "center",
-      content: "Welcome to Herb-AI! Let me show you around the dashboard.",
+      content:
+        "Welcome to Herb-AI! Let me give you a quick tour of how to identify herbs, supplements, and medications.",
       disableBeacon: true,
     },
     {
       target: ".upload-video-label",
       content:
-        "Start here! Upload a video or image of a plant you want to identify.",
-      placement: "right",
+        "Upload a short video clip here to track multiple plants across frames. After selecting a video, hit 'Identify Footage' below to start scanning.",
+      placement: "bottom",
+      disableBeacon: true,
+    },
+    {
+      target: ".upload-image-label",
+      content:
+        "Have a photo of an herb, supplement bottle, or pill? Upload it here—it automatically analyzes your image right away!",
+      placement: "bottom",
       disableBeacon: true,
     },
     {
       target: ".live-scanner-btn",
       content:
-        "On a phone or tablet? Use the Live Scanner to point your camera directly at an herb for real-time AI identification!",
+        "On a phone or tablet? Tap Live Scanner to point your camera directly at an herb or medication for real-time AI detection.",
+      placement: "bottom",
+      disableBeacon: true,
+    },
+    {
+      target: ".clear-session-btn",
+      content:
+        "Want a clean slate? Tap Clear Session anytime to wipe your current telemetry, graph, and chat history.",
       placement: "bottom",
       disableBeacon: true,
     },
     {
       target: ".identify-btn",
-      content: "Click here to send your media to the YOLO vision model.",
+      content:
+        "After uploading a video, click here to send your footage to the vision pipeline.",
       placement: "bottom",
       disableBeacon: true,
     },
     {
       target: ".log-stream-container",
       content:
-        "Once analyzed, all detected plants will appear here. Click on any row to load its clinical data!",
-      placement: "top-start",
+        "Every detected herb, supplement, or medication appears here. Click any row to load its full clinical profile and populate the Knowledge Graph below!",
+      placement: "top",
       disableBeacon: true,
     },
     {
       target: ".chat-terminal-section",
       content:
-        "This is the RAG Clinical Agent Terminal! Here, you can ask the AI follow-up questions about the identified herbs.",
-      placement: "left",
-      disableBeacon: true,
-    },
-    {
-      target: ".clear-session-btn",
-      content:
-        "Use this to instantly wipe your current session telemetry and chat history, giving the AI a fresh memory slate.",
-      placement: "bottom",
+        "This is the RAG Clinical Agent Terminal! Ask follow-up questions about dosage, active compounds, or herb-drug interactions.",
+      placement: "top",
       disableBeacon: true,
     },
   ];
