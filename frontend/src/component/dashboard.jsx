@@ -1241,7 +1241,7 @@ export default function HerbAiDashboard() {
               </label>
 
               <label
-                className="pixel-btn"
+                className="pixel-btn upload-image-label"
                 style={{
                   display: "flex",
                   alignItems: "center",
